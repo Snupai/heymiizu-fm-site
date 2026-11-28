@@ -2,6 +2,7 @@
 
 import {
   animate,
+  type MotionStyle,
   motion,
   useMotionValue,
   useReducedMotion,
@@ -27,6 +28,7 @@ import {
 import styles from "../../miizu-landing.module.css";
 import { useHeroWorkTimeline } from "./useHeroWorkTimeline";
 import { useIntroSequence } from "./useIntroSequence";
+import { useServiceTransition } from "./useServiceTransition";
 import { useSmoothScroll } from "./useSmoothScroll";
 import { WorkLines } from "./WorkLines";
 
@@ -74,7 +76,9 @@ export function HeroWorkScene({ layout }: { layout: IntroLayout }) {
     cardScaleX,
     cardScaleY,
     headerVisible,
-    serviceClip,
+    serviceTrackX,
+    cardGap,
+    cardShade,
     servicesReady,
     heroExitY,
     heroOpacity,
@@ -89,11 +93,14 @@ export function HeroWorkScene({ layout }: { layout: IntroLayout }) {
     scrollYProgress,
     surfaceInset,
     handlePauseStop,
+    workExitOpacity,
     workExitX,
     workSequenceStarted,
   } = useHeroWorkTimeline(layout);
 
   useSmoothScroll(reduceMotion !== true, sceneRef, handlePauseStop);
+
+  useServiceTransition(sceneRef, introActive);
 
   const panelRest = getIntroPanelRest(layout);
   const introPanelOffscreen = {
@@ -341,6 +348,7 @@ export function HeroWorkScene({ layout }: { layout: IntroLayout }) {
             </motion.div>
 
             <WorkLines
+              opacity={workExitOpacity}
               workExitX={workExitX}
               workSequenceTime={workSequenceTime}
             />
@@ -350,7 +358,13 @@ export function HeroWorkScene({ layout }: { layout: IntroLayout }) {
         <motion.div
           className={styles.servicesStage}
           inert={!servicesReady}
-          style={{ clipPath: serviceClip }}
+          style={
+            {
+              x: serviceTrackX,
+              "--card-entry-gap": cardGap,
+              "--card-entry-shade": cardShade,
+            } as MotionStyle
+          }
         >
           <ServiceOnboarding key={visit} onComplete={finishOnboarding} />
         </motion.div>
