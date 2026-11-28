@@ -33,7 +33,12 @@
   background: var(--wash);
 }
 
+.panel:first-child {
+  translate: calc(-2 * var(--card-entry-gap, 0px)) 0;
+}
+
 .panel:nth-child(2) {
+  translate: calc(-1 * var(--card-entry-gap, 0px)) 0;
   --wash: #692568;
 }
 .panel:nth-child(3) {
@@ -73,7 +78,7 @@
 .panel::after {
   z-index: -1;
   background: #050607;
-  opacity: 0.24;
+  opacity: var(--card-entry-shade, 0.46);
   transition: opacity 280ms ease;
 }
 

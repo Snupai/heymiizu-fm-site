@@ -117,6 +117,12 @@ html.lenis:not(.lenis-autoToggle).lenis-stopped {
   overflow-y: scroll;
 }
 
+/* Keep the scene width fixed while the timed card sequence owns the scroll. */
+html.lenis-locked[data-service-playback] {
+  overflow-y: hidden;
+  scrollbar-gutter: stable;
+}
+
 /* Radix overlays already hide overflow while open. Keep its scrollbar
    compensation from changing the page width and triggering scroll anchoring. */
 html body[data-scroll-locked] {

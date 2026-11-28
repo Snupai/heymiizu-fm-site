@@ -6,5 +6,4 @@ export const LENIS_OPTIONS: LenisOptions = {
   autoRaf: false,
   stopInertiaOnNavigate: true,
   syncTouch: true,
-  virtualScroll: () => document.documentElement.dataset.introLock === undefined,
 };

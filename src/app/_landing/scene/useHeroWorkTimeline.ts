@@ -145,14 +145,19 @@ export function useHeroWorkTimeline(layout: IntroLayout) {
     [0, SCROLL_PANEL_HOLD, SCROLL_PANEL_EXPANDED],
     ["0%", "0%", "-100%"],
   );
-  const workExitX = useTransform(
-    scrollYProgress,
-    (progress) => `${getServiceHandoffProgress(progress) * 100}vw`,
+  const handoff = useTransform(scrollYProgress, getServiceHandoffProgress);
+  const workExitX = useTransform(handoff, [0, 1], ["0vw", "100vw"]);
+  const workExitOpacity = useTransform(handoff, [0, 0.14], [1, 0]);
+  const serviceTrackX = useTransform(handoff, [0, 1], ["-100%", "0%"]);
+  const cardGap = useTransform(
+    handoff,
+    [0, 0.48, 0.88, 1],
+    ["0vw", "7vw", "2vw", "0vw"],
   );
-  const serviceClip = useTransform(
-    scrollYProgress,
-    (progress) =>
-      `inset(0 ${100 * (1 - getServiceHandoffProgress(progress))}% 0 0)`,
+  const cardShade = useTransform(
+    handoff,
+    [0, 0.55, 0.84, 1],
+    [0.46, 0.36, 0.04, 0.46],
   );
   const [servicesReady, setServicesReady] = useState(false);
   const [headerVisible, setHeaderVisible] = useState(true);
@@ -206,7 +211,9 @@ export function useHeroWorkTimeline(layout: IntroLayout) {
     cardScaleX,
     cardScaleY,
     headerVisible,
-    serviceClip,
+    serviceTrackX,
+    cardGap,
+    cardShade,
     servicesReady,
     heroExitY,
     heroOpacity,
@@ -221,6 +228,7 @@ export function useHeroWorkTimeline(layout: IntroLayout) {
     scrollYProgress,
     surfaceInset,
     handlePauseStop,
+    workExitOpacity,
     workExitX,
     workSequenceStarted,
   };

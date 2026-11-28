@@ -138,6 +138,40 @@ export function getServiceHandoffProgress(progress: number) {
   return t * 0.55 + ((1 - Math.cos(Math.PI * t)) / 2) * 0.45;
 }
 
+export const SERVICES_ARRIVAL_HOLD_MS = 760;
+export const SERVICES_GESTURE_GAP_MS = 180;
+
+// Ease into the wipe, then let the cards settle on a long deceleration.
+function cardEntryEase(t: number) {
+  return 1 - (1 - t) ** 4 * (1 + 4 * t);
+}
+
+export function getServicePlayback(from: number) {
+  const work = Math.max(from, SCROLL_WORK_REVEAL + 0.01);
+  const approach =
+    Math.max(0, (work - from) / (SCROLL_WORK_REVEAL + 0.01)) * 0.95;
+  const read =
+    from <= SCROLL_WORK_EXIT_START ? WORK_SEQUENCE_DURATION_S + 0.55 : 0;
+  const wipe = 2.05;
+  const duration = approach + read + wipe;
+  return {
+    duration,
+    easing: (time: number) => {
+      const elapsed = time * duration;
+      let position = work;
+      if (elapsed < approach) {
+        position =
+          from +
+          ((work - from) * (1 - Math.cos((Math.PI * elapsed) / approach))) / 2;
+      } else if (elapsed >= approach + read) {
+        const t = clamp01((elapsed - approach - read) / wipe);
+        position = work + (SCROLL_SERVICES_FULL - work) * cardEntryEase(t);
+      }
+      return clamp01((position - from) / (SCROLL_SERVICES_FULL - from));
+    },
+  };
+}
+
 export type IntroLayout = "compact" | "medium" | "desktop";
 
 export const COMPACT_LAYOUT_MAX_WIDTH = 760;

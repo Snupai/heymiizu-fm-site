@@ -27,13 +27,11 @@ function WorkLine({
   children,
   index,
   variant,
-  workExitX,
   workSequenceTime,
 }: {
   children: string;
   index: number;
   variant: WorkLineVariant;
-  workExitX: MotionValue<string>;
   workSequenceTime: MotionValue<number>;
 }) {
   const entryX = useTransform(workSequenceTime, (time) =>
@@ -41,30 +39,34 @@ function WorkLine({
   );
 
   return (
-    <motion.p className={workLineClassName(variant)} style={{ x: workExitX }}>
+    <p className={workLineClassName(variant)}>
       <motion.span className={styles.workLineMotion} style={{ x: entryX }}>
         {children}
       </motion.span>
-    </motion.p>
+    </p>
   );
 }
 
 export function WorkLines({
+  opacity,
   workExitX,
   workSequenceTime,
 }: {
+  opacity: MotionValue<number>;
   workExitX: MotionValue<string>;
   workSequenceTime: MotionValue<number>;
 }) {
   return (
-    <motion.div className={styles.workContent}>
+    <motion.div
+      className={styles.workContent}
+      style={{ opacity, x: workExitX }}
+    >
       <div className={styles.workList}>
         {WORK_LINES.map((line, index) => (
           <WorkLine
             index={index}
             key={line.id}
             variant={line.variant}
-            workExitX={workExitX}
             workSequenceTime={workSequenceTime}
           >
             {line.text}

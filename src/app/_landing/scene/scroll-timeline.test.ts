@@ -2,6 +2,11 @@ import { describe, expect, test } from "bun:test";
 
 import {
   COMPACT_LAYOUT_MAX_WIDTH,
+  getServicePlayback,
+  SCROLL_SERVICES_FULL,
+  SCROLL_WORK_REVEAL,
+  SCROLL_WORK_EXIT_START,
+  WORK_SEQUENCE_DURATION_S,
   getIntroLayout,
   getIntroRevealDelayMs,
   hasIntroPlaybackReachedReveal,
@@ -30,5 +35,27 @@ describe("intro preload reveal", () => {
       false,
     );
     expect(hasIntroPlaybackReachedReveal(delayMs / 1000, delayMs)).toBe(true);
+  });
+});
+
+describe("scroll-triggered service transition", () => {
+  test("holds the written introduction before the three panels travel", () => {
+    const { duration, easing } = getServicePlayback(0);
+    const progressAt = (seconds: number) =>
+      SCROLL_SERVICES_FULL * easing(seconds / duration);
+    expect(progressAt(0)).toBe(0);
+    expect(progressAt(1)).toBeGreaterThanOrEqual(SCROLL_WORK_REVEAL);
+    expect(progressAt(1)).toBeLessThan(SCROLL_WORK_EXIT_START);
+    expect(progressAt(1 + WORK_SEQUENCE_DURATION_S)).toBeCloseTo(progressAt(1));
+    expect(progressAt(duration - 0.3)).toBeGreaterThan(SCROLL_WORK_EXIT_START);
+    expect(progressAt(duration)).toBeCloseTo(SCROLL_SERVICES_FULL);
+  });
+
+  test("starting partway through the wipe continues from that position", () => {
+    const { easing } = getServicePlayback(0.65);
+    const samples = Array.from({ length: 51 }, (_, i) => easing(i / 50));
+    expect(samples[0]).toBe(0);
+    expect(samples.at(-1)).toBe(1);
+    expect(samples).toEqual([...samples].sort((a, b) => a - b));
   });
 });
