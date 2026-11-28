@@ -1,3 +1,5 @@
+import type { BookingInquiry } from "./booking-inquiry";
+
 export type ContactInquiry = {
   name: string;
   email: string;
@@ -55,6 +57,25 @@ function fieldRow(label: string, valueHtml: string): string {
       </td>
     </tr>
   `;
+}
+
+export function buildBookingInquiryEmail(
+  inquiry: BookingInquiry,
+  region: ContactInquiry["region"],
+) {
+  const location = getContactLocationLabel(region);
+  const type = inquiry.source === "onboarding" ? inquiry.service : "Say hi";
+  const email = esc(inquiry.email);
+
+  return {
+    subject: `New inquiry · ${type} · ${location}`,
+    text: `New inquiry (${location})\nSubmission type: ${type}\nEmail: ${inquiry.email}`,
+    html: `<h1>New inquiry · ${esc(location)}</h1>
+      <table role="presentation">
+        ${fieldRow("Submission type", esc(type))}
+        ${fieldRow("Email", `<a href="mailto:${email}">${email}</a>`)}
+      </table>`,
+  };
 }
 
 export function buildContactInquiryEmail(inquiry: ContactInquiry) {

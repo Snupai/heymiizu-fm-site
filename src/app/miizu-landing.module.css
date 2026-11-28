@@ -39,8 +39,19 @@
 }
 
 .heroWorkScene {
-  height: 440svh;
+  height: 345svh;
   position: relative;
+}
+
+.sceneAnchor {
+  position: absolute;
+  pointer-events: none;
+}
+
+.servicesStage {
+  position: absolute;
+  inset: 0;
+  z-index: 21;
 }
 
 .stickyStage {
@@ -1571,7 +1582,7 @@
   }
 
   .heroWorkScene {
-    height: 400svh;
+    height: 310svh;
   }
 
   .header {

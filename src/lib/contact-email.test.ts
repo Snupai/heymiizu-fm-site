@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
-import { buildContactInquiryEmail } from "./contact-email";
+import {
+  buildBookingInquiryEmail,
+  buildContactInquiryEmail,
+} from "./contact-email";
 
 const baseInquiry = {
   name: "Mia",
@@ -13,6 +16,30 @@ const baseInquiry = {
 };
 
 describe("contact inquiry email", () => {
+  test("includes the selected service and region on an email-only inquiry", () => {
+    const mail = buildBookingInquiryEmail(
+      {
+        source: "onboarding",
+        service: "Ad Campaign",
+        email: baseInquiry.email,
+      },
+      "local",
+    );
+    expect(mail.subject).toContain("Ad Campaign · Germany");
+    expect(mail.text).toContain("Submission type: Ad Campaign");
+    expect(mail.html).toContain('href="mailto:mia@example.com"');
+    expect(mail.text).not.toContain("Not provided");
+  });
+
+  test("labels a footer inquiry as Say hi without assigning a service", () => {
+    const mail = buildBookingInquiryEmail(
+      { source: "footer", email: baseInquiry.email },
+      "international",
+    );
+    expect(mail.subject).toContain("Say hi · International");
+    expect(mail.text).toContain("Email: mia@example.com");
+  });
+
   test("omits budget and dates when the short form leaves them empty", () => {
     const email = buildContactInquiryEmail({
       ...baseInquiry,
