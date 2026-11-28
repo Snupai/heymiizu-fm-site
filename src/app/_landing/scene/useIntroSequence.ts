@@ -18,8 +18,8 @@ export function useIntroSequence(
 ) {
   const introVideoRef = useRef<HTMLVideoElement>(null);
   const showreelVideoRef = useRef<HTMLVideoElement>(null);
-  const [introPhase, setIntroPhase] = useState<IntroPhase>(
-    reduceMotion ? "complete" : "video",
+  const [introPhase, setIntroPhase] = useState<IntroPhase>(() =>
+    reduceMotion || compact || window.location.hash ? "complete" : "video",
   );
   const [introCardIn, setIntroCardIn] = useState(false);
   const [introCardSettled, setIntroCardSettled] = useState(false);
@@ -31,10 +31,10 @@ export function useIntroSequence(
   const textIntro = compact === true;
 
   useEffect(() => {
-    if (reduceMotion) {
+    if (reduceMotion || compact) {
       setIntroPhase("complete");
     }
-  }, [reduceMotion]);
+  }, [compact, reduceMotion]);
 
   useEffect(() => {
     if (introPhase !== "video" || reduceMotion || compact === null) return;

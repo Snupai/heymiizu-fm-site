@@ -61,15 +61,11 @@ export const SCROLL_WORK_REVEAL = 0.28;
 export const SCROLL_WORK_RESET = 0.19;
 export const SCROLL_WORK_PAUSE = 0.28;
 export const SCROLL_WORK_UP_PAUSE = 0.24;
-export const SCROLL_WORK_EXIT_START = 0.3;
-export const SCROLL_MARQUEE_FULL = 0.58;
-export const SCROLL_CONTACT_START = 0.66;
-export const SCROLL_CONTACT_SET = 0.83;
+export const SCROLL_WORK_EXIT_START = 0.44;
+export const SCROLL_SERVICES_FULL = 0.91;
 
 export const SCROLL_SHOWREEL_PAUSE_MS = 600;
 export const SCROLL_WORK_PAUSE_MS = 1_600;
-export const SCROLL_CLIENTS_PAUSE_MS = 600;
-export const SCROLL_CONTACT_PAUSE_MS = 600;
 export const SCROLL_PAUSE_RELEASE = 0.016;
 
 export const WORK_SHADE_ENTRY_DURATION_S = 1.05;
@@ -90,8 +86,6 @@ export const SCROLL_PAUSE_STOPS = [
   { at: SCROLL_PANEL_EXPANDED, dir: "down", holdMs: SCROLL_SHOWREEL_PAUSE_MS },
   { at: SCROLL_WORK_PAUSE, dir: "down", holdMs: SCROLL_WORK_PAUSE_MS },
   { at: SCROLL_WORK_UP_PAUSE, dir: "up", holdMs: SCROLL_WORK_UP_PAUSE_MS },
-  { at: SCROLL_MARQUEE_FULL, dir: "down", holdMs: SCROLL_CLIENTS_PAUSE_MS },
-  { at: SCROLL_CONTACT_SET, dir: "down", holdMs: SCROLL_CONTACT_PAUSE_MS },
 ] as const;
 
 export type ScrollPauseStop = (typeof SCROLL_PAUSE_STOPS)[number];
@@ -136,56 +130,12 @@ export function getWorkLineEntryX(time: number, index: number) {
   return `${(workSlideEase(local) - 1) * WORK_LINE_ENTRY_DISTANCE_VW}vw`;
 }
 
-const MARQUEE_HANDOFF_RANGE = SCROLL_MARQUEE_FULL - SCROLL_WORK_EXIT_START;
-const SCROLL_CLIENTS_CONTACT_FADE_START =
-  SCROLL_WORK_EXIT_START + MARQUEE_HANDOFF_RANGE * 0.8;
-const CLIENTS_CONTACT_FADE_REST_SCALE = 0.35;
-
-function easeInOutSine(t: number) {
-  return -(Math.cos(Math.PI * t) - 1) / 2;
-}
-
-function easeInOutMarquee(t: number) {
-  const sine = easeInOutSine(t);
-  return t * 0.55 + sine * 0.45;
-}
-
-export function getMarqueeHandoffProgress(progress: number) {
-  if (progress <= SCROLL_WORK_EXIT_START) return 0;
-  if (progress >= SCROLL_MARQUEE_FULL) return 1;
-
-  const t =
+export function getServiceHandoffProgress(progress: number) {
+  const t = clamp01(
     (progress - SCROLL_WORK_EXIT_START) /
-    (SCROLL_MARQUEE_FULL - SCROLL_WORK_EXIT_START);
-
-  return easeInOutMarquee(t);
-}
-
-export function getClientsContactFadeOpacity(progress: number) {
-  if (progress <= SCROLL_CLIENTS_CONTACT_FADE_START) return 0;
-  if (progress >= SCROLL_MARQUEE_FULL) return 1;
-
-  const t =
-    (progress - SCROLL_CLIENTS_CONTACT_FADE_START) /
-    (SCROLL_MARQUEE_FULL - SCROLL_CLIENTS_CONTACT_FADE_START);
-
-  return easeInOutSine(t);
-}
-
-export function getClientsContactFadeScaleX(progress: number) {
-  if (progress <= SCROLL_CONTACT_START) {
-    return CLIENTS_CONTACT_FADE_REST_SCALE;
-  }
-  if (progress >= SCROLL_CONTACT_SET) return 1;
-
-  const t =
-    (progress - SCROLL_CONTACT_START) /
-    (SCROLL_CONTACT_SET - SCROLL_CONTACT_START);
-
-  return (
-    CLIENTS_CONTACT_FADE_REST_SCALE +
-    easeInOutSine(t) * (1 - CLIENTS_CONTACT_FADE_REST_SCALE)
+      (SCROLL_SERVICES_FULL - SCROLL_WORK_EXIT_START),
   );
+  return t * 0.55 + ((1 - Math.cos(Math.PI * t)) / 2) * 0.45;
 }
 
 export type IntroLayout = "compact" | "medium" | "desktop";

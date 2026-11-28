@@ -30,7 +30,7 @@ export default function PrivacyPage() {
           Privacy Policy
         </h1>
         <p className={styles.notice}>
-          Last updated: <time dateTime="2026-08-24">24 August 2026</time>. This
+          Last updated: <time dateTime="2026-11-28">28 November 2026</time>. This
           notice describes the data processing performed by the current version
           of this website.
         </p>
@@ -57,11 +57,10 @@ export default function PrivacyPage() {
             the website under Article 6(1)(f) GDPR.
           </p>
           <p>
-            Where the hosting platform supplies a country code derived from the
-            request, the application uses it only to pre-select Local Germany or
-            International in the contact form. The application does not persist
-            the raw country header. If an inquiry is submitted, the selected
-            region is included with that inquiry.
+            When you send an inquiry, the application uses the hosting
+            platform’s country code to label it Germany or International.
+            International is the default when the country is unknown. The
+            application discards the country code after determining the region.
           </p>
         </section>
 
@@ -110,13 +109,13 @@ export default function PrivacyPage() {
         <section className={styles.imprintSection}>
           <h2 className={styles.imprintH2}>Contact inquiries</h2>
           <p>
-            When you submit the contact form, we process your name, email
-            address, selected service, budget, project dates, region, and
-            project description, together with any optional telephone number and
-            referral information you provide. The server validates the
-            submission, checks commission availability through Supabase, and
-            sends the inquiry through the configured email provider. The
-            application does not save inquiries in its database.
+            When you send your email address after choosing a service, the
+            inquiry includes your email address, the selected service, and
+            your region. The “Say hi” form in the footer sends your email
+            address and region as a general inquiry. Skipping the email step
+            sends no inquiry. The server checks commission availability through
+            Supabase and delivers inquiries to our inbox through our email
+            provider. The application does not save inquiries in its database.
           </p>
           <p>
             The reported client IP address is used in volatile server memory to
@@ -204,7 +203,7 @@ export default function PrivacyPage() {
             Datenschutzerklärung
           </h1>
           <p className={styles.notice}>
-            Stand: <time dateTime="2026-08-24">24. August 2026</time>. Diese
+            Stand: <time dateTime="2026-11-28">28. November 2026</time>. Diese
             Erklärung beschreibt die Datenverarbeitung durch die aktuelle
             Version dieser Website.
           </p>
@@ -231,12 +230,10 @@ export default function PrivacyPage() {
               der Website gemäß Art. 6 Abs. 1 lit. f DSGVO.
             </p>
             <p>
-              Stellt die Hosting-Plattform einen aus der Anfrage abgeleiteten
-              Ländercode bereit, wird dieser ausschließlich zur Vorauswahl von
-              „Local Germany“ oder „International“ im Kontaktformular verwendet.
-              Die Anwendung speichert den ursprünglichen Länder-Header nicht.
-              Wird eine Anfrage abgesendet, ist die ausgewählte Region
-              Bestandteil der Anfrage.
+              Beim Absenden einer Anfrage ordnet die Anwendung diese anhand
+              des Ländercodes der Hosting-Plattform der Region Deutschland oder
+              International zu. Bei unbekanntem Land gilt International als
+              Standard. Die Anwendung verwirft den Ländercode nach der Zuordnung.
             </p>
           </section>
 
@@ -288,14 +285,14 @@ export default function PrivacyPage() {
           <section className={styles.imprintSection}>
             <h2 className={styles.imprintH2}>Kontaktanfragen</h2>
             <p>
-              Beim Absenden des Kontaktformulars verarbeiten wir Name,
-              E-Mail-Adresse, ausgewählte Leistung, Budget, Projektzeitraum,
-              Region und Projektbeschreibung sowie eine freiwillig angegebene
-              Telefonnummer und Information darüber, wie Sie auf uns aufmerksam
-              geworden sind. Der Server prüft die Angaben und die Verfügbarkeit
-              über Supabase und sendet die Anfrage über den konfigurierten
-              E-Mail-Anbieter. Die Anwendung speichert Anfragen nicht in ihrer
-              Datenbank.
+              Wenn Sie uns nach der Auswahl einer Leistung Ihre E-Mail-Adresse
+              senden, enthält die Anfrage Ihre E-Mail-Adresse, die gewählte
+              Leistung und Ihre Region. Das „Say hi“-Formular am Seitenende
+              übermittelt Ihre E-Mail-Adresse und Region als allgemeine Anfrage.
+              Wer die E-Mail-Eingabe überspringt, sendet keine Anfrage. Der
+              Server prüft die Verfügbarkeit über Supabase und übermittelt
+              Anfragen über unseren E-Mail-Anbieter an unser Postfach. Die
+              Anwendung speichert Anfragen nicht in ihrer Datenbank.
             </p>
             <p>
               Die gemeldete Client-IP-Adresse wird im flüchtigen Serverspeicher

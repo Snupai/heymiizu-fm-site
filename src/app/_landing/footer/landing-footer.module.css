@@ -1,0 +1,279 @@
+.footer {
+  --signal: #15ff70;
+  position: relative;
+  min-block-size: 100svh;
+  padding: max(2rem, 26svh) clamp(1.5rem, 7vw, 10rem) 3rem;
+  color: #fff;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(0 20 125 / 87%),
+      rgb(1 8 47 / 60%) 39%,
+      transparent 78%
+    ),
+    url("/onboarding/earth.webp") center / cover no-repeat,
+    #06103b;
+}
+
+.content {
+  width: min(100%, 24rem);
+  min-width: 0;
+}
+
+.copy {
+  max-width: 24ch;
+  margin: 0 0 0.85rem;
+  font-size: clamp(1.05rem, 1.32vw, 1.45rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.18;
+  text-wrap: pretty;
+}
+
+.morph {
+  --control-height: 2.75rem;
+  position: relative;
+  width: 5.2rem;
+  max-width: 100%;
+  height: var(--control-height);
+  transition: width 440ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.morph::before {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--signal);
+  border-radius: 3rem;
+  background: var(--signal);
+  content: "";
+  transition:
+    background 300ms,
+    inset-inline-end 400ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.morph[data-editing="true"] {
+  width: 21rem;
+}
+
+.morph[data-editing="true"]::before {
+  inset-inline-end: calc(var(--control-height) + 0.35rem);
+  background: #04102c;
+}
+
+.morph[data-sent="true"] {
+  width: 9rem;
+}
+
+.trigger,
+.receipt {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 3rem;
+  background: transparent;
+  color: #071715;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.trigger:disabled {
+  cursor: default;
+  background: #afbdc1;
+}
+
+.form {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.form input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  border-radius: 3rem;
+  padding: 0 1rem;
+  background: transparent;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.form input::placeholder {
+  color: #b2bdc7;
+}
+
+.footer .form input:focus-visible {
+  outline: 1px solid #fff;
+  outline-offset: 2px;
+}
+
+.send {
+  display: grid;
+  flex: 0 0 var(--control-height);
+  place-items: center;
+  border-radius: 50%;
+  background: var(--signal);
+  color: #071715;
+  animation: enterSend 260ms 120ms both;
+}
+
+.send:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+.send svg,
+.receipt svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.receipt svg {
+  animation: enterSend 280ms both;
+}
+
+.error {
+  margin: 0.7rem 0 0;
+  color: #fff;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.folder {
+  width: max-content;
+  max-width: 100%;
+  margin-top: clamp(1.6rem, 3.4vh, 3rem);
+}
+
+.folderToggle {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.4em;
+  color: #fff;
+  font-size: clamp(1.7rem, 2.55vw, 3.2rem);
+  font-weight: 620;
+  line-height: 1.1;
+}
+
+.folderToggle svg {
+  width: 1.1em;
+  height: 1.1em;
+  stroke-width: 1.7;
+}
+
+.branch {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 280ms ease,
+    opacity 200ms;
+}
+
+.branch[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.branchInner {
+  overflow: hidden;
+}
+
+.links {
+  margin: 0 0 0 clamp(0.92rem, 1.38vw, 1.75rem);
+  padding: 0;
+  list-style: none;
+}
+
+.links li {
+  position: relative;
+  padding-left: 1em;
+  font-size: clamp(1.2rem, 1.7vw, 2rem);
+  font-weight: 550;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+
+.links li::before,
+.links li::after {
+  position: absolute;
+  left: 0;
+  background: var(--signal);
+  content: "";
+}
+
+.links li::before {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+}
+
+.links li:last-child::before {
+  bottom: 50%;
+}
+
+.links li::after {
+  top: 50%;
+  width: 0.8em;
+  height: 2px;
+}
+
+.links a {
+  display: inline-block;
+  padding-block: 0.08em;
+  color: #fff;
+  text-decoration: none;
+  transition:
+    color 150ms,
+    transform 200ms;
+}
+
+.links a:hover,
+.links a:focus-visible {
+  color: var(--signal);
+  transform: translateX(0.12em);
+}
+
+.footer .links a:focus-visible {
+  outline-offset: -2px;
+}
+
+@keyframes enterSend {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 760px) {
+  .footer {
+    background-position:
+      center,
+      59% center;
+  }
+
+  .links a {
+    padding-block: 0.28em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer *,
+  .footer *::before {
+    animation: none;
+    transition: none;
+  }
+}

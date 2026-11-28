@@ -8,14 +8,15 @@ import {
   useTransform,
 } from "framer-motion";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useLenis } from "lenis/react";
 
-import type { ContactRegion } from "../contact/contact-form-model";
-import { ContactSection } from "../contact/ContactSection";
+import { ServiceOnboarding } from "../ServiceOnboarding";
 import {
   getIntroCardSlideTransition,
   getIntroHeaderSlideDurationS,
-  getIntroLayout,
+  SCROLL_WORK_REVEAL,
+  SCROLL_SERVICES_FULL,
   getIntroPanelRest,
   getWorkShadeEntryX,
   INTRO_SLIDE_EASE,
@@ -24,42 +25,39 @@ import {
   type IntroLayout,
 } from "./scroll-timeline";
 import styles from "../../miizu-landing.module.css";
-import { ClientsMarquee } from "./ClientsMarquee";
 import { useHeroWorkTimeline } from "./useHeroWorkTimeline";
 import { useIntroSequence } from "./useIntroSequence";
 import { useSmoothScroll } from "./useSmoothScroll";
 import { WorkLines } from "./WorkLines";
 
-export function HeroWorkScene({
-  initialRegion,
-}: {
-  initialRegion: ContactRegion;
-}) {
+export function HeroWorkScene({ layout }: { layout: IntroLayout }) {
   const reduceMotion = useReducedMotion();
-  const [layout, setLayout] = useState<IntroLayout>("desktop");
+  const lenis = useLenis();
+  const [visit, setVisit] = useState(0);
 
   useEffect(() => {
-    const previousScrollRestoration = window.history.scrollRestoration;
-    window.history.scrollRestoration = "manual";
-
-    const resetScroll = () => window.scrollTo(0, 0);
-    resetScroll();
-    const layoutFrame = window.requestAnimationFrame(resetScroll);
-    window.addEventListener("pageshow", resetScroll);
-
-    return () => {
-      window.cancelAnimationFrame(layoutFrame);
-      window.removeEventListener("pageshow", resetScroll);
-      window.history.scrollRestoration = previousScrollRestoration;
-    };
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (target) target.scrollIntoView({ behavior: "instant" });
   }, []);
 
-  useLayoutEffect(() => {
-    const sync = () => setLayout(getIntroLayout(window.innerWidth));
-    sync();
-    window.addEventListener("resize", sync);
-    return () => window.removeEventListener("resize", sync);
-  }, []);
+  const finishOnboarding = () => {
+    const footer = document.getElementById("footer");
+    if (!footer) return;
+    footer.focus({ preventScroll: true });
+    const resetSelection = () => setVisit((previous) => previous + 1);
+    if (lenis) {
+      lenis.scrollTo(footer, {
+        immediate: reduceMotion === true,
+        lock: true,
+        force: true,
+        userData: { skipPauses: true },
+        onComplete: resetSelection,
+      });
+    } else {
+      footer.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth" });
+      resetSelection();
+    }
+  };
 
   const isCompact = layout === "compact";
   const {
@@ -75,10 +73,9 @@ export function HeroWorkScene({
   const {
     cardScaleX,
     cardScaleY,
-    clientsContactFadeOpacity,
-    clientsContactFadeScaleX,
-    clientsOverlayX,
-    contactWipeX,
+    headerVisible,
+    serviceClip,
+    servicesReady,
     heroExitY,
     heroOpacity,
     openContact,
@@ -164,7 +161,6 @@ export function HeroWorkScene({
   }, [reduceMotion, scrollYProgress, workSequenceStarted, workSequenceTime]);
 
   return (
-    <>
     <div
       className={styles.heroWorkScene}
       data-intro-lock={introScrollLocked ? "" : undefined}
@@ -172,6 +168,18 @@ export function HeroWorkScene({
       id="hero"
       ref={sceneRef}
     >
+      <span
+        id="work"
+        className={styles.sceneAnchor}
+        style={{ top: `calc((100% - 100svh) * ${SCROLL_WORK_REVEAL + 0.01})` }}
+      />
+      <span
+        id="contact"
+        className={styles.sceneAnchor}
+        style={{
+          top: `calc((100% - 100svh) * ${SCROLL_SERVICES_FULL + 0.01})`,
+        }}
+      />
       <div className={styles.stickyStage}>
         {!reduceMotion && !isCompact ? (
           <motion.video
@@ -221,6 +229,7 @@ export function HeroWorkScene({
             introActive ? { y: introPhase === "video" ? "-120%" : "0%" } : false
           }
           className={styles.header}
+          inert={!headerVisible || introScrollLocked}
           initial={introPhase === "complete" ? false : { y: "-120%" }}
           style={
             introPhase === "complete"
@@ -241,7 +250,10 @@ export function HeroWorkScene({
           <Link href="#hero" aria-label="Back to the top">
             miizumelon
           </Link>
-          <button onClick={openContact} type="button">
+          <button
+            onClick={(event) => openContact(event.detail === 0)}
+            type="button"
+          >
             Contact
           </button>
         </motion.header>
@@ -249,6 +261,7 @@ export function HeroWorkScene({
         <motion.button
           aria-label="Open the work section"
           className={styles.scrollHint}
+          inert={!headerVisible || introScrollLocked}
           onClick={openWork}
           style={{ opacity: scrollHintOpacity }}
           type="button"
@@ -266,7 +279,6 @@ export function HeroWorkScene({
           }
           aria-label="Showreel and selected work"
           className={styles.showreelPanel}
-          id="work"
           initial={introActive ? introPanelOffscreen : false}
           onAnimationComplete={handleIntroCardSlideComplete}
           style={
@@ -314,8 +326,6 @@ export function HeroWorkScene({
               </video>
             </motion.div>
 
-            <ClientsMarquee reduceMotion={reduceMotion} x={clientsOverlayX} />
-
             <motion.div
               aria-hidden="true"
               className={styles.workShade}
@@ -338,35 +348,13 @@ export function HeroWorkScene({
         </motion.section>
 
         <motion.div
-          aria-hidden="true"
-          className={styles.marqueeContactFadeCarrier}
-          style={{ x: contactWipeX }}
+          className={styles.servicesStage}
+          inert={!servicesReady}
+          style={{ clipPath: serviceClip }}
         >
-          <motion.div
-            className={styles.marqueeContactFade}
-            style={{
-              opacity: clientsContactFadeOpacity,
-              scaleX: clientsContactFadeScaleX,
-            }}
-          />
+          <ServiceOnboarding key={visit} onComplete={finishOnboarding} />
         </motion.div>
-
-        {isCompact ? null : (
-          <ContactSection
-            compact={false}
-            initialRegion={initialRegion}
-            wipeX={contactWipeX}
-          />
-        )}
       </div>
     </div>
-    {isCompact ? (
-      <ContactSection
-        compact
-        initialRegion={initialRegion}
-        wipeX={contactWipeX}
-      />
-    ) : null}
-    </>
   );
 }

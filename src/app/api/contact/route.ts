@@ -10,17 +10,26 @@ import {
   isContactFormPaused,
   type ContactFormStatus,
 } from "@/lib/contact-settings";
-import { buildContactInquiryEmail } from "@/lib/contact-email";
+import { BOOKING_SERVICES } from "@/lib/booking-inquiry";
+import {
+  buildBookingInquiryEmail,
+  buildContactInquiryEmail,
+} from "@/lib/contact-email";
 import type { Database } from "@/lib/supabase/types";
-import { BUDGETS, SERVICES } from "@/app/_landing/contact/contact-form-model";
+import {
+  BUDGETS,
+  SERVICES,
+  getContactRegionFromRequest,
+} from "@/app/_landing/contact/contact-form-model";
 
-// Simple in-memory rate limit: { [ip]: timestamp }
-const rateLimit: Record<string, number> = {};
+// Reserve an IP while SMTP is pending, then cool down after acceptance.
+const nextSendAt = new Map<string, number>();
 const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute
 const CONTACT_EMAIL_SCHEMA = z.string().trim().email().max(120);
 const CONTACT_PHONE_E164_PATTERN = /^\+[1-9]\d{6,14}$/;
 const CONTACT_DEADLINE_PATTERN = /^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/;
-const CONTACT_REQUEST_SCHEMA = z.object({
+const PROJECT_REQUEST_SCHEMA = z.object({
+  source: z.undefined(),
   name: z.string().trim().min(1).max(60),
   email: CONTACT_EMAIL_SCHEMA,
   telephone: z
@@ -40,6 +49,23 @@ const CONTACT_REQUEST_SCHEMA = z.object({
   region: z.enum(["local", "international"]),
   description: z.string().trim().min(1).max(1600),
 });
+
+const CONTACT_REQUEST_SCHEMA = z.discriminatedUnion("source", [
+  z.object({
+    source: z.literal("onboarding"),
+    service: z.enum(BOOKING_SERVICES),
+    email: CONTACT_EMAIL_SCHEMA,
+  }),
+  z.object({ source: z.literal("footer"), email: CONTACT_EMAIL_SCHEMA }),
+  PROJECT_REQUEST_SCHEMA,
+]);
+
+const COUNTRY_HEADERS = [
+  "x-vercel-ip-country",
+  "cf-ipcountry",
+  "x-country-code",
+  "cloudfront-viewer-country",
+] as const;
 
 function createServerSupabase(accessToken?: string) {
   return createClient<Database>(
@@ -234,18 +260,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const ip =
-    req.headers.get("x-forwarded-for") ??
-    req.headers.get("x-real-ip") ??
-    "unknown";
-  const now = Date.now();
-  if (rateLimit[ip] && now - rateLimit[ip] < RATE_LIMIT_WINDOW) {
-    return NextResponse.json(
-      { error: "Please wait before sending another message." },
-      { status: 429 },
-    );
-  }
-
   let body: unknown;
   try {
     body = await req.json();
@@ -265,7 +279,7 @@ export async function POST(req: NextRequest) {
   }
 
   const inquiry = parsed.data;
-  if (inquiry.deadline) {
+  if (inquiry.source === undefined && inquiry.deadline) {
     const [deadlineFrom, deadlineTo] = inquiry.deadline.split(" - ");
     if (
       !deadlineFrom ||
@@ -282,7 +296,17 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  rateLimit[ip] = now;
+  const ip =
+    req.headers.get("x-forwarded-for") ??
+    req.headers.get("x-real-ip") ??
+    "unknown";
+  const now = Date.now();
+  if (now < (nextSendAt.get(ip) ?? 0)) {
+    return NextResponse.json(
+      { error: "Please wait before sending another message." },
+      { status: 429 },
+    );
+  }
 
   const transporter = nodemailer.createTransport({
     host: process.env.EMAIL_HOST,
@@ -294,18 +318,23 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  const emailContent = buildContactInquiryEmail({
-    name: inquiry.name,
-    email: inquiry.email,
-    telephone: inquiry.telephone ?? null,
-    referral: inquiry.referral ?? null,
-    service: inquiry.service,
-    budget: inquiry.budget ?? "",
-    deadline: inquiry.deadline ?? "",
-    region: inquiry.region,
-    description: inquiry.description,
-  });
+  const emailContent =
+    inquiry.source === undefined
+      ? buildContactInquiryEmail({
+          ...inquiry,
+          telephone: inquiry.telephone ?? null,
+          referral: inquiry.referral ?? null,
+          budget: inquiry.budget ?? "",
+          deadline: inquiry.deadline ?? "",
+        })
+      : buildBookingInquiryEmail(
+          inquiry,
+          getContactRegionFromRequest({
+            countries: COUNTRY_HEADERS.map((name) => req.headers.get(name)),
+          }),
+        );
 
+  nextSendAt.set(ip, Infinity);
   try {
     await transporter.sendMail({
       from: process.env.EMAIL_FROM ?? process.env.EMAIL_USER,
@@ -313,8 +342,10 @@ export async function POST(req: NextRequest) {
       replyTo: inquiry.email,
       ...emailContent,
     });
+    nextSendAt.set(ip, Date.now() + RATE_LIMIT_WINDOW);
     return NextResponse.json({ success: true });
   } catch {
+    nextSendAt.delete(ip);
     return NextResponse.json(
       { error: "Failed to send email." },
       { status: 500 },

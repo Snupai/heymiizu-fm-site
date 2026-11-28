@@ -1,17 +1,14 @@
 "use client";
 
-import { useScroll, useTransform } from "framer-motion";
+import { useMotionValueEvent, useScroll, useTransform } from "framer-motion";
 import { useLenis } from "lenis/react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { sceneProgress } from "./scene-scroll";
 import {
-  getClientsContactFadeOpacity,
-  getClientsContactFadeScaleX,
   getIntroPanelRest,
-  getMarqueeHandoffProgress,
-  SCROLL_CONTACT_SET,
-  SCROLL_CONTACT_START,
+  getServiceHandoffProgress,
+  SCROLL_SERVICES_FULL,
   SCROLL_HERO_FADE_END,
   SCROLL_PANEL_EXPANDED,
   SCROLL_PANEL_HOLD,
@@ -150,27 +147,30 @@ export function useHeroWorkTimeline(layout: IntroLayout) {
   );
   const workExitX = useTransform(
     scrollYProgress,
-    (progress) => `${getMarqueeHandoffProgress(progress) * 100}vw`,
+    (progress) => `${getServiceHandoffProgress(progress) * 100}vw`,
   );
-  const clientsOverlayX = useTransform(
+  const serviceClip = useTransform(
     scrollYProgress,
-    (progress) => `${(getMarqueeHandoffProgress(progress) - 1) * 100}%`,
+    (progress) =>
+      `inset(0 ${100 * (1 - getServiceHandoffProgress(progress))}% 0 0)`,
   );
-  const contactWipeX = useTransform(
-    scrollYProgress,
-    [0, SCROLL_CONTACT_START, SCROLL_CONTACT_SET, 1],
-    ["-100vw", "-100vw", "0vw", "0vw"],
-  );
-  const clientsContactFadeOpacity = useTransform(
-    scrollYProgress,
-    getClientsContactFadeOpacity,
-  );
-  const clientsContactFadeScaleX = useTransform(
-    scrollYProgress,
-    getClientsContactFadeScaleX,
-  );
+  const [servicesReady, setServicesReady] = useState(false);
+  const [headerVisible, setHeaderVisible] = useState(true);
+  useMotionValueEvent(scrollYProgress, "change", (progress) => {
+    setServicesReady(progress >= SCROLL_SERVICES_FULL - 0.001);
+    setHeaderVisible(progress < SCROLL_HERO_FADE_END);
+  });
 
-  const scrollToProgress = (progress: number) => {
+  const focusServices = useRef(false);
+  useEffect(() => {
+    if (!servicesReady || !focusServices.current) return;
+    focusServices.current = false;
+    sceneRef.current
+      ?.querySelector<HTMLElement>("#services button:enabled")
+      ?.focus({ preventScroll: true });
+  }, [servicesReady]);
+
+  const scrollToProgress = (progress: number, immediate = false) => {
     const scene = sceneRef.current;
     if (!scene) return;
 
@@ -178,13 +178,18 @@ export function useHeroWorkTimeline(layout: IntroLayout) {
     const top = scene.offsetTop + travel * progress;
 
     if (lenis) {
-      lenis.scrollTo(top, { userData: { skipPauses: true } });
+      lenis.scrollTo(top, {
+        immediate:
+          immediate ||
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        userData: { skipPauses: true },
+      });
       return;
     }
 
     window.scrollTo({
       top,
-      behavior: "smooth",
+      behavior: immediate ? "instant" : "smooth",
     });
   };
 
@@ -192,27 +197,17 @@ export function useHeroWorkTimeline(layout: IntroLayout) {
     scrollToProgress(SCROLL_WORK_REVEAL + 0.01);
   };
 
-  const openContact = () => {
-    if (layout === "compact") {
-      const contact = document.getElementById("contact");
-      if (contact && lenis) {
-        lenis.scrollTo(contact, { userData: { skipPauses: true } });
-        return;
-      }
-      contact?.scrollIntoView({ behavior: "smooth" });
-      return;
-    }
-
-    scrollToProgress(SCROLL_CONTACT_SET);
+  const openContact = (fromKeyboard: boolean) => {
+    focusServices.current = fromKeyboard;
+    scrollToProgress(SCROLL_SERVICES_FULL + 0.01, fromKeyboard);
   };
 
   return {
     cardScaleX,
     cardScaleY,
-    clientsContactFadeOpacity,
-    clientsContactFadeScaleX,
-    clientsOverlayX,
-    contactWipeX,
+    headerVisible,
+    serviceClip,
+    servicesReady,
     heroExitY,
     heroOpacity,
     openContact,
