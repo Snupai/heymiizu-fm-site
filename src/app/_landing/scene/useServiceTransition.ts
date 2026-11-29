@@ -8,8 +8,8 @@ import { sceneProgress, sceneScrollY } from "./scene-scroll";
 import {
   getServicePlayback,
   SCROLL_SERVICES_FULL,
+  SCROLL_WORK_EXIT_START,
   SERVICES_ARRIVAL_HOLD_MS,
-  SERVICES_GESTURE_GAP_MS,
 } from "./scroll-timeline";
 
 const forwardKeys = new Set(["ArrowDown", "PageDown", " ", "End"]);
@@ -36,17 +36,21 @@ export function useServiceTransition(
     const returnStop = () => Math.round(sceneScrollY(scene, 1));
     let returningFromFooter = false;
     let holdDirection: "up" | "down" = "down";
-    let arrived = atCards();
-    let holdUntil = arrived ? performance.now() + SERVICES_ARRIVAL_HOLD_MS : 0;
+    let visitedCards = atCards();
+    let holdUntil = 0;
     const holdCards = (direction: "up" | "down") => {
       holdDirection = direction;
       holdUntil = performance.now() + SERVICES_ARRIVAL_HOLD_MS;
     };
     const unsubscribe = lenis.on("scroll", () => {
       if (!playing()) root.removeAttribute("data-service-playback");
-      const ready = atCards();
-      if (ready && !arrived) holdCards("down");
-      arrived = ready;
+      if (atCards() && !visitedCards) {
+        visitedCards = true;
+        holdCards("down");
+      } else if (progress() <= SCROLL_WORK_EXIT_START) {
+        // Replay the entrance only after the user scrolls back to the work section.
+        visitedCards = false;
+      }
       if (lenis.userData.skipPauses || lenis.isScrolling === "native")
         returningFromFooter = false;
       if (returningFromFooter && lenis.scroll <= returnStop() + 0.5) {
@@ -105,16 +109,13 @@ export function useServiceTransition(
           direction === holdDirection &&
           now < holdUntil &&
           lenis.scroll <= returnStop() + 0.5
-        ) {
-          // Trackpad and touch inertia can outlast the initial landing pause.
-          holdUntil = Math.max(holdUntil, now + SERVICES_GESTURE_GAP_MS);
+        )
           return true;
-        }
         if (!forward && lenis.scroll > returnStop() + 0.5)
           returningFromFooter = true;
         return false;
       }
-      if (!forward) return false;
+      if (!forward || visitedCards) return false;
       if (introActive) queued.current = true;
       else play();
       return true;
@@ -124,7 +125,7 @@ export function useServiceTransition(
       const { deltaX, deltaY, event } = data;
       if (event.ctrlKey || ("touches" in event && event.touches.length > 1))
         return true;
-      if (event.type === "touchstart" && holdDirection === "up") holdUntil = 0;
+      if (event.type === "touchstart") holdUntil = 0;
       if (!deltaY || (deltaY > 0 && Math.abs(deltaX) > deltaY)) return true;
       if (!consume(deltaY > 0)) return true;
       if (event.cancelable) event.preventDefault();
@@ -157,6 +158,7 @@ export function useServiceTransition(
         return;
       const forward =
         forwardKeys.has(event.key) && !(event.key === " " && event.shiftKey);
+      if (!event.repeat) holdUntil = 0;
       if (consume(forward)) {
         event.preventDefault();
       } else if (returningFromFooter && lenis) {
