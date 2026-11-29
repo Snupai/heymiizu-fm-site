@@ -32,14 +32,33 @@ export function useServiceTransition(
       lenis.isLocked && lenis.userData.servicePlayback === true;
     const progress = () => sceneProgress(scene, lenis.scroll);
     const atCards = () => progress() >= SCROLL_SERVICES_FULL - 0.001;
+    // From the footer the cards first fill the viewport at the end of the sticky scene.
+    const returnStop = () => Math.round(sceneScrollY(scene, 1));
+    let returningFromFooter = false;
+    let holdDirection: "up" | "down" = "down";
     let arrived = atCards();
     let holdUntil = arrived ? performance.now() + SERVICES_ARRIVAL_HOLD_MS : 0;
+    const holdCards = (direction: "up" | "down") => {
+      holdDirection = direction;
+      holdUntil = performance.now() + SERVICES_ARRIVAL_HOLD_MS;
+    };
     const unsubscribe = lenis.on("scroll", () => {
       if (!playing()) root.removeAttribute("data-service-playback");
       const ready = atCards();
-      if (ready && !arrived)
-        holdUntil = performance.now() + SERVICES_ARRIVAL_HOLD_MS;
+      if (ready && !arrived) holdCards("down");
       arrived = ready;
+      if (lenis.userData.skipPauses || lenis.isScrolling === "native")
+        returningFromFooter = false;
+      if (returningFromFooter && lenis.scroll <= returnStop() + 0.5) {
+        // Clear intent before scrollTo emits again. Its immediate mode also
+        // discards the remaining wheel/touch target from the incoming flick.
+        returningFromFooter = false;
+        lenis.scrollTo(returnStop(), {
+          immediate: true,
+          userData: { skipPauses: true },
+        });
+        holdCards("up");
+      }
     });
 
     function play() {
@@ -61,7 +80,7 @@ export function useServiceTransition(
               userData: { skipPauses: true },
             });
           }
-          holdUntil = performance.now() + SERVICES_ARRIVAL_HOLD_MS;
+          holdCards("down");
         },
       });
     }
@@ -77,16 +96,25 @@ export function useServiceTransition(
       if (document.documentElement.dataset.introLock !== undefined)
         return false;
       if (playing()) return true;
-      if (lenis.isStopped || lenis.isLocked || !forward) return false;
+      if (lenis.isStopped || lenis.isLocked) return false;
 
       const now = performance.now();
+      const direction = forward ? "down" : "up";
       if (atCards()) {
-        if (now >= holdUntil || lenis.scroll >= sceneScrollY(scene, 1))
-          return false;
-        // Trackpad and touch inertia can outlast the initial landing pause.
-        holdUntil = Math.max(holdUntil, now + SERVICES_GESTURE_GAP_MS);
-        return true;
+        if (
+          direction === holdDirection &&
+          now < holdUntil &&
+          lenis.scroll <= returnStop() + 0.5
+        ) {
+          // Trackpad and touch inertia can outlast the initial landing pause.
+          holdUntil = Math.max(holdUntil, now + SERVICES_GESTURE_GAP_MS);
+          return true;
+        }
+        if (!forward && lenis.scroll > returnStop() + 0.5)
+          returningFromFooter = true;
+        return false;
       }
+      if (!forward) return false;
       if (introActive) queued.current = true;
       else play();
       return true;
@@ -96,13 +124,16 @@ export function useServiceTransition(
       const { deltaX, deltaY, event } = data;
       if (event.ctrlKey || ("touches" in event && event.touches.length > 1))
         return true;
-      if (!deltaY || Math.abs(deltaX) > Math.abs(deltaY)) return true;
+      if (event.type === "touchstart" && holdDirection === "up") holdUntil = 0;
+      if (!deltaY || (deltaY > 0 && Math.abs(deltaX) > deltaY)) return true;
       if (!consume(deltaY > 0)) return true;
       if (event.cancelable) event.preventDefault();
       return false;
     });
 
     function onKey(event: KeyboardEvent) {
+      // A link activation or native navigation shortcut supersedes a scroll.
+      returningFromFooter = false;
       if (event.defaultPrevented) return;
       const target = event.target;
       if (
@@ -117,12 +148,29 @@ export function useServiceTransition(
         event.preventDefault();
         return;
       }
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.key === "Home"
+      )
+        return;
       const forward =
         forwardKeys.has(event.key) && !(event.key === " " && event.shiftKey);
-      if (consume(forward)) event.preventDefault();
+      if (consume(forward)) {
+        event.preventDefault();
+      } else if (returningFromFooter && lenis) {
+        // An in-flight native PageUp can keep scrolling after a Lenis stop.
+        // Give that step to Lenis so its target ends at or below the cards.
+        event.preventDefault();
+        const step = event.key === "ArrowUp" ? 40 : window.innerHeight * 0.9;
+        lenis.scrollTo(Math.max(returnStop(), lenis.targetScroll - step), {
+          programmatic: false,
+        });
+      }
     }
     function onPointerDown(event: PointerEvent) {
+      returningFromFooter = false;
       if (event.button !== 1 || !playing()) return;
       event.preventDefault();
       event.stopPropagation();
