@@ -138,8 +138,7 @@ export function getServiceHandoffProgress(progress: number) {
   return t * 0.55 + ((1 - Math.cos(Math.PI * t)) / 2) * 0.45;
 }
 
-export const SERVICES_ARRIVAL_HOLD_MS = 760;
-export const SERVICES_GESTURE_GAP_MS = 180;
+export const SERVICES_ARRIVAL_HOLD_MS = 160;
 
 // Ease into the wipe, then let the cards settle on a long deceleration.
 function cardEntryEase(t: number) {
